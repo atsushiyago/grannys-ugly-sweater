@@ -1,0 +1,43 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>おばあちゃん声オーディション</title><link rel="stylesheet" href="/style.css">
+<style>main{display:block;max-width:760px}.list{margin:16px 0}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:2px dashed #2b1b3d55}.row b{flex:1 1 260px}.sl{display:grid;grid-template-columns:8em 1fr 3.5em;gap:10px;align-items:center;margin:10px 0}.list{background:var(--paper)}.on{background:var(--teal);color:#fff}</style></head>
+<body><header><h1>Granny Auditions</h1></header><main>
+<div class="list"><p id="line" lang="en"></p>
+<label class="sl">話す速さ<input type="range" id="speed" min="0.7" max="1.2" step="0.05"><output></output></label>
+<label class="sl">声の高さ<input type="range" id="pitch" min="0.8" max="1.1" step="0.01"><output></output></label>
+<label class="sl">声の震え<input type="range" id="wobble" min="0" max="2.5" step="0.1"><output></output></label>
+<p class="small">「速さ」を変えると音声を作り直します。「高さ」と「震え」は「老け声」だけに効き、作り直しは不要です。</p>
+<p id="msg" role="status"></p></div>
+<div class="list" id="voices"></div></main>
+<script type="module">
+import { wakeAudio, decode, elderly } from '/voice.js';
+const $ = (i) => document.getElementById(i), H = { 'x-sweater': '00000000-0000-0000-0000-000000000000', 'Content-Type': 'application/json' };
+const get = async (q = '') => { const r = await fetch('/api/audition' + q, { headers: H }); if (!r.ok) throw new Error((await r.json()).error); return r; };
+let now = null, turn = 0; const info = await (await get()).json(); let chosen = info.chosen;
+const ask = () => { $('msg').textContent = info.ready ? '' : 'Deepgramのキーがまだ登録されていません。登録したら、そのまま再生を押してください。'; }; ask();
+$('line').textContent = `"${info.line}"`;
+const val = () => Object.fromEntries(['speed', 'pitch', 'wobble'].map((k) => [k, Number($(k).value)]));
+for (const k of ['speed', 'pitch', 'wobble']) { const o = $(k).nextElementSibling; $(k).value = chosen[k]; o.textContent = $(k).value; $(k).oninput = () => { o.textContent = $(k).value; list(); }; }
+const same = () => Object.entries(val()).every(([k, v]) => v === chosen[k]);
+async function play(voice, aged) {
+  wakeAudio(); now?.pause(); const mine = ++turn; $('msg').textContent = '音声を準備しています…';
+  try {
+    const buf = await decode(await (await get(`?voice=${voice}&speed=${val().speed}`)).arrayBuffer());
+    if (mine !== turn) return;
+    $('msg').textContent = `再生中: ${info.voices[voice]}（${aged ? '老け声' : '加工なし'}）`;
+    now = elderly(buf, aged ? val() : { pitch: 1, wobble: 0 }); now.play(() => { if (mine === turn) $('msg').textContent = ''; });
+  } catch (e) { if (mine === turn) $('msg').textContent = `再生できませんでした: ${e.message}`; }
+}
+function list() {
+  $('voices').replaceChildren(...Object.entries(info.voices).map(([id, name]) => {
+    const row = document.createElement('div'), b = document.createElement('b'); row.className = 'row'; b.textContent = name; row.append(b);
+    const btn = (t, f, on) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; if (on) x.className = 'on'; row.append(x); };
+    btn('▶ 老け声', () => play(id, true)); btn('▶ 加工なし', () => play(id, false));
+    btn(chosen.voice === id ? (same() ? '✓ 採用中' : 'この設定で保存') : 'この声にする', async () => {
+      const r = await fetch('/api/audition', { method: 'POST', headers: H, body: JSON.stringify({ voice: id, ...val() }) });
+      if (r.ok) { chosen = await r.json(); list(); $('msg').textContent = '今の速さ・高さ・震えと一緒に保存しました。'; } else $('msg').textContent = '保存できませんでした。';
+    }, chosen.voice === id && same());
+    return row;
+  }));
+}
+list();
+</script></body></html>

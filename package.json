@@ -1,0 +1,19 @@
+{
+  "name": "grannys-ugly-sweater",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal agent that knits your to-do list into one very ugly sweater.",
+  "scripts": {
+    "start": "node server.js",
+    "nightly": "node nightly.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -43,3 +43,28 @@ test('scripted Granny never teases about illness or loss', () => {
   for (const c of [say('Visit Dad in hospital', false, 3), say('Plan the funeral', true, 2)]) assert.doesNotMatch(c, /Tsk|hole|net|skipped|patch|gym/);
   assert.match(say('Buy milk', false, 0), /gym/);
 });
+import { stuckTask, addIdea, MAX_TASKS } from './lib/sweater.js';
+test('Granny meddles once per stuck task, one idea at a time', () => {
+  const s = { rows: [], tasks: [{ ...newTask('Go to the gym'), missed: 2 }, { ...newTask('Learn Spanish'), missed: 1 }] };
+  const night = () => { const t = stuckTask(s); knitRow(s, look, 'd'); return t && addIdea(s, t.id, 'Put your gym shoes by the door.'); };
+  assert.equal(night().text, 'Put your gym shoes by the door');
+  assert.deepEqual(s.tasks.map((t) => [t.text, t.missed, t.by]).at(-1), ['Put your gym shoes by the door', 0, 'granny']);
+  assert.equal(stuckTask(s), null); // her idea is still open
+  s.tasks = s.tasks.filter((t) => t.by !== 'granny'); // the visitor deletes it
+  assert.equal(stuckTask(s).text, 'Learn Spanish'); // and she does not nag about the gym again
+});
+test('Granny does not meddle with heavy days, fresh tasks or a full list', () => {
+  const t = (text, missed) => ({ ...newTask(text), missed });
+  assert.equal(stuckTask({ tasks: [t('Visit Dad in hospital', 5), t('Go to the gym', 5)] }), null);
+  assert.equal(stuckTask({ tasks: [t('Go to the gym', 1)] }), null);
+  assert.equal(stuckTask({ tasks: Array.from({ length: MAX_TASKS }, (_, i) => t(`x${i}`, 4)) }), null);
+  assert.equal(addIdea({ tasks: [t('a', 3)] }, 'nope', 'b'), null);
+});
+import { honest } from './lib/granny.js';
+test('what Granny says matches what she adds', () => {
+  const s = { rows: [], tasks: [{ ...newTask('Clean the garage'), missed: 4 }] };
+  assert.ok(honest({ small_step: 'Open the side door', comment: 'I added a job to your list. Open the side door.' }, s));
+  assert.ok(!honest({ small_step: 'Open the side door', comment: 'I put your gym shoes by the door.' }, s));
+  assert.ok(!honest({ small_step: '', comment: 'I added a job to your list.' }, s));
+  assert.ok(!honest({ small_step: 'Open it', comment: 'Open it' }, { rows: [], tasks: [] }));
+});

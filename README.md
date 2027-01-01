@@ -8,6 +8,7 @@ A personal agent that knits your to-do list into one very ugly sweater. Built fo
 
 - Finish a task and Granny adds a pom-pom or googly eyes.
 - Skip it and she leaves a hole, then brings it up every night until you do it.
+- Skip it three nights and she meddles: she thinks up a smaller first step and adds it to your list herself.
 - Finish it late and she darns every old hole with a clashing patch.
 - At 10pm on your own clock she knits by herself, whether or not you showed up. Nine days make a sweater.
 

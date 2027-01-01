@@ -41,13 +41,14 @@ function show() {
   $('face').setAttribute('class', last?.mood ?? 'proud');
   $('again').hidden = !last;
   const s = state.status;
-  if (s) $('auto').textContent = s.bedtime ? `Forget, and Granny knits by herself at ${s.bedtime}.` : '';
+  if (s) $('auto').textContent = s.bedtime ? `Forget, and she knits by herself at ${s.bedtime}.` : '';
   if (s) $('status').textContent = `Granny's brain: ${s.brain}. Granny's voice: ${s.voice}.`;
   $('tasks').replaceChildren(...state.tasks.map((t) => {
     const li = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), text = document.createElement('span'), x = document.createElement('button');
     li.className = t.done ? 'done' : '';
     box.type = 'checkbox'; box.checked = t.done; box.onchange = () => act('toggle', { taskId: t.id });
-    text.textContent = t.text; label.append(box, text); li.append(label);
+    text.textContent = t.text; const what = document.createElement('div'); what.append(text); label.append(box, what); li.append(label);
+    if (t.by === 'granny') { const em = document.createElement('em'); em.className = 'idea'; em.textContent = "Granny's idea"; what.append(em); }
     if (t.missed) { const em = document.createElement('em'); em.textContent = `missed ${t.missed}×`; li.append(em); }
     x.textContent = '✕'; x.setAttribute('aria-label', `Remove ${t.text}`); x.onclick = () => act('remove', { taskId: t.id });
     li.append(x); return li;
@@ -72,7 +73,15 @@ function browserVoice() {
 }
 
 const talk = (on) => $('face').classList.toggle('talking', on);
-function hush() { turn++; audio?.pause(); audio = null; wool?.stop(); wool = null; window.speechSynthesis?.cancel(); talk(false); }
+function hush() { turn++; audio?.pause(); audio = null; wool?.stop(); wool = null; window.speechSynthesis?.cancel(); talk(false); waiting(false); }
+
+// Keeps the button the same size while the voice is made, so nothing jumps to a second line.
+function waiting(on) {
+  const b = $('again');
+  if (on && !b.disabled) b.style.minWidth = `${b.getBoundingClientRect().width}px`;
+  if (!on) b.style.minWidth = '';
+  b.disabled = on; b.textContent = on ? '🔊 Ahem…' : '🔊 Say it again';
+}
 
 // Fetches the voice straight away, but lets the knitting noises finish first.
 async function speak(sounds = null) {
@@ -81,8 +90,8 @@ async function speak(sounds = null) {
   const mineTurn = turn;
   const quiet = () => new Promise((r) => setTimeout(r, sounds ? Math.max(0, sounds.end - audioContext().currentTime) * 1000 : 0));
   try {
-    const again = $('again'), label = again.textContent; again.disabled = true; again.textContent = 'Clearing her throat…';
-    const res = await fetch(`/api/voice?row=${row}`, { headers: { 'x-sweater': id } }).finally(() => { again.disabled = false; again.textContent = label; });
+    waiting(true);
+    const res = await fetch(`/api/voice?row=${row}`, { headers: { 'x-sweater': id } }).finally(() => { if (turn === mineTurn) waiting(false); });
     if (res.status === 200) {
       wakeAudio();
       const clip = await decode(await res.arrayBuffer());

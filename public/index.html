@@ -49,13 +49,18 @@
       <form id="add"><input id="text" maxlength="80" placeholder="Type a task, press Enter" enterkeyhint="done" aria-label="New task" autocomplete="off"><button>Add</button></form>
       <div class="bedtime">
         <button id="knit" aria-describedby="how">🌙 End my day &amp; knit</button>
-        <p id="noisy">🔊 Granny's knitting machine makes noise.</p>
-        <p id="how">Press this once, at the end of your day. Tick what you finished first: anything unticked becomes a hole and moves to tomorrow. <span id="auto"></span></p>
+        <p id="how">Tick what you finished first. <span id="auto"></span> <span id="noisy">🔊 Noisy!</span></p>
       </div>
       <p id="error" role="alert"></p>
-      <p class="small"><button id="fresh">Unravel everything and start fresh</button></p>
-      <p class="small">This is a public demo. Granny gossips to AI services, so keep names and private things off the list.</p>
-      <p class="small" id="status"></p>
+      <p class="small">Public demo: keep names and private things off the list.</p>
+      <details class="small">
+        <summary>How it works</summary>
+        <p>Press the red button once, at the end of your day. Unticked tasks become holes and move to tomorrow.</p>
+        <p>Skip something three nights and Granny meddles: she adds a smaller first step to your list.</p>
+        <p>Granny sends your list to AI services to decide what to say.</p>
+        <p id="status"></p>
+        <p><button id="fresh">Unravel everything and start fresh</button></p>
+      </details>
     </div>
   </section>
 </main>

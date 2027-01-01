@@ -3,7 +3,7 @@ import { readFile, writeFile, rename, mkdir, readdir } from 'node:fs/promises';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { knitRow, demoState, newTask, cleanText, localTime, bedtimeNow, MAX_TASKS } from './lib/sweater.js';
+import { knitRow, demoState, newTask, cleanText, localTime, bedtimeNow, stuckTask, addIdea, MAX_TASKS } from './lib/sweater.js';
 import { wakeGranny, grannyLook, scripted, say, spoken, status, wakeVoice, VOICES, tidyVoice, chosenVoice, chooseVoice } from './lib/granny.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -47,7 +47,9 @@ function locked(id, fn) {
 const fail = (code, msg) => Object.assign(new Error(msg), { code });
 async function knit(s) {
   const look = allow('brain') ? await grannyLook(s) : scripted(s);
-  return knitRow(s, look, localTime(s.tz).day);
+  const stuck = stuckTask(s);
+  knitRow(s, look, localTime(s.tz).day);
+  if (stuck) addIdea(s, stuck.id, look.small_step);
 }
 
 const actions = {
